@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nori — 低压力行动支持</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #FAF9F6;
+  --sage: #4A7C65;
+  --sage-light: #E8F0EC;
+  --sage-mid: #7FAF96;
+  --text-primary: #1C2B24;
+  --text-secondary: #7A8A82;
+  --text-tertiary: #B0BDB7;
+  --border: #EAE8E3;
+  --pink-soft: #F7EEE8;
+  --pink-border: #EDE5DE;
+  --white: #FFFFFF;
+  --dark: #141414;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--cream);
+  font-family: 'Inter', sans-serif;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.device {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--cream);
+  border-radius: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+@media (min-width: 480px) {
+  body {
+    background: #E8E5DF;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .device {
+    width: 390px;
+    height: 844px;
+    border-radius: 48px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.1);
+  }
+}
+
+/* SCREEN SYSTEM */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease;
+  overflow: hidden;
+}
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+.screen.slide-left {
+  transform: translateX(-30%);
+  opacity: 0;
+  pointer-events: none;
+}
+.screen.from-bottom {
+  transform: translateY(100%);
+  opacity: 0;
+}
+.screen.from-bottom.active {
+  transform: translateY(0);
+  opacity: 1;
+}
+.screen.fade-only { transform: none; }
+.screen.fade-only.active { opacity: 1; }
+
+/* STATUS BAR */
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: env(safe-area-inset-top, 14px) 24px 6px;
+  padding-top: max(env(safe-area-inset-top), 14px);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.status-bar.light { color: var(--text-tertiary); }
+.status-bar.dark { color: rgba(255,255,255,0.3); }
+.status-icons { display: flex; gap: 5px; align-items: center; }
+.status-icons svg { width: 14px; height: 14px; }
+
+/* SCROLL AREA */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.scroll-area::-webkit-scrollbar { display: none; }
+
+/* TAB BAR */
+.tabbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 8px 0 max(env(safe-area-inset-bottom), 20px);
+  background: var(--cream);
+}
+.tabbar.dark-bar {
+  background: var(--dark);
+  border-top-color: rgba(255,255,255,0.06);
+  padding-bottom: max(env(safe-area-inset-bottom), 20px);
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 4px 0;
+  transition: color 0.2s;
+}
+.tab-item.active { color: var(--sage); }
+.tab-item.dark-tab { color: rgba(255,255,255,0.2); }
+.tab-item.dark-tab.active { color: rgba(255,255,255,0.75); }
+.tab-item svg { width: 20px; height: 20px; }
+.tab-fab-wrap {
+  flex: 0 0 60px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: -14px;
+}
+.tab-fab {
+  width: 48px;
+  height: 48px;
+  background: var(--sage);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(74,124,101,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+  border: 3px solid var(--cream);
+}
+.tab-fab:active { transform: scale(0.94); box-shadow: 0 2px 6px rgba(74,124,101,0.3); }
+.tab-fab svg { width: 22px; height: 22px; }
+
+/* TYPOGRAPHY */
+.eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+.page-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+.page-sub {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+/* CARDS */
+.card {
+  background: var(--white);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+}
+.card-sm {
+  background: var(--white);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+/* BUTTONS */
+.btn-sage {
+  background: var(--sage);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  width: 100%;
+  transition: transform 0.15s, box-shadow 0.15s;
+  letter-spacing: 0.2px;
+}
+.btn-sage:active { transform: scale(0.98); }
+
+.btn-outline {
+  background: var(--white);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  width: 100%;
+  transition: transform 0.15s;
+}
+.btn-outline:active { transform: scale(0.98); }
+
+.btn-ghost {
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  width: 100%;
+  padding: 8px;
+}
+
+/* CHIP */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--sage-light);
+  color: var(--sage);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(74,124,101,0.15);
+}
+
+/* ===================== SCREEN: TODAY ===================== */
+#screen-today { background: var(--cream); }
+
+.today-greeting { padding: 6px 20px 0; }
+.today-greeting .eyebrow { margin-bottom: 6px; }
+.today-greeting .page-title { margin-bottom: 5px; }
+.today-greeting .page-sub { margin-bottom: 20px; }
+
+.hero-card {
+  margin: 0 14px 12px;
+  background: var(--sage);
+  border-radius: 22px;
+  padding: 20px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.hero-card:active { transform: scale(0.98); }
+.hero-card .eyebrow { color: rgba(255,255,255,0.5); margin-bottom: 10px; }
+.hero-card .task-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: white;
+  margin-bottom: 4px;
+}
+.hero-card .task-meta { font-size: 11px; color: rgba(255,255,255,0.55); margin-bottom: 18px; }
+.hero-start-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: white;
+  color: var(--sage);
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  margin-bottom: 10px;
+}
+.section-head-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.section-head-link { font-size: 11px; color: var(--text-tertiary); }
+
+.focus-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 14px 12px;
+}
+.focus-item {
+  flex: 1;
+  background: var(--white);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 13px 10px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.focus-item-icon { font-size: 18px; margin-bottom: 6px; }
+.focus-item-name { font-size: 11px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+.focus-item-meta { font-size: 10px; color: var(--text-tertiary); }
+
+.ai-card {
+  margin: 0 14px 10px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.ai-dot { width: 6px; height: 6px; background: var(--sage); border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.ai-card-text { font-size: 12px; color: var(--text-secondary); line-height: 1.65; }
+
+.growth-card {
+  margin: 0 14px 16px;
+  padding: 14px 16px;
+  background: var(--pink-soft);
+  border-radius: 16px;
+  border: 1px solid var(--pink-border);
+}
+.growth-card .eyebrow { color: #C4A898; margin-bottom: 7px; }
+.growth-card-text { font-size: 12px; color: #7A6860; line-height: 1.6; }
+
+/* ===================== SCREEN: FOCUS ===================== */
+#screen-focus { background: var(--dark); }
+
+.focus-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.focus-eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: rgba(255,255,255,0.25);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.focus-task-label {
+  font-family: 'Playfair Display', serif;
+  font-size: 16px;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 18px;
+}
+.focus-timer {
+  font-family: 'Playfair Display', serif;
+  font-size: 72px;
+  font-weight: 400;
+  color: white;
+  letter-spacing: -3px;
+  line-height: 1;
+  margin-bottom: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.focus-ai-text {
+  font-size: 13px;
+  color: rgba(255,255,255,0.3);
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 30px;
+}
+.focus-lock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: rgba(255,255,255,0.15);
+  margin-bottom: 24px;
+}
+.focus-lock-dot { width: 5px; height: 5px; background: rgba(255,255,255,0.15); border-radius: 50%; }
+.focus-actions { display: flex; gap: 10px; padding: 0 20px 10px; }
+.focus-btn-pause {
+  flex: 1;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 14px;
+  color: rgba(255,255,255,0.55);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 14px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  transition: background 0.2s;
+}
+.focus-btn-pause:active { background: rgba(255,255,255,0.13); }
+.focus-btn-exit {
+  flex: 1;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 14px;
+  color: rgba(255,255,255,0.25);
+  font-size: 13px;
+  padding: 14px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+}
+
+/* ===================== SCREEN: INTERRUPT ===================== */
+#screen-interrupt { background: var(--dark); }
+
+.interrupt-bg {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.interrupt-ghost-timer {
+  font-family: 'Playfair Display', serif;
+  font-size: 72px;
+  font-weight: 400;
+  color: rgba(255,255,255,0.05);
+  letter-spacing: -3px;
+}
+.interrupt-sheet {
+  background: var(--cream);
+  border-radius: 28px 28px 0 0;
+  padding: 16px 22px 24px;
+  border-top: 1px solid var(--border);
+}
+.drag-bar {
+  width: 40px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 999px;
+  margin: 0 auto 22px;
+}
+.interrupt-sheet h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.interrupt-sheet p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  margin-bottom: 24px;
+}
+.interrupt-sheet .btn-sage { margin-bottom: 10px; }
+.interrupt-sheet .btn-outline { margin-bottom: 10px; }
+
+/* ===================== SCREEN: DEBRIEF ===================== */
+#screen-debrief { background: var(--cream); }
+
+.debrief-header { padding: 6px 20px 0; }
+.debrief-header .eyebrow { margin-bottom: 6px; }
+.debrief-header .page-title { font-size: 24px; margin-bottom: 18px; }
+
+.stats-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 14px 12px;
+}
+.stat-box {
+  flex: 1;
+  background: var(--white);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.03);
+  padding: 14px 10px;
+  text-align: center;
+}
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-label { font-size: 10px; color: var(--text-tertiary); }
+
+.debrief-ai-card {
+  margin: 0 14px 12px;
+  padding: 18px;
+}
+.debrief-ai-card .eyebrow { margin-bottom: 12px; }
+.debrief-ai-body { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+
+.debrief-suggest {
+  margin: 0 14px 14px;
+  background: var(--sage);
+  border-radius: 20px;
+  padding: 18px;
+}
+.debrief-suggest .eyebrow { color: rgba(255,255,255,0.4); margin-bottom: 8px; }
+.debrief-suggest-text { font-size: 13px; color: rgba(255,255,255,0.9); line-height: 1.65; }
+
+.debrief-actions { display: flex; gap: 8px; margin: 0 14px 16px; }
+.debrief-actions .btn-sage { flex: 1; }
+.debrief-actions .btn-outline { flex: 1; }
+
+/* ===================== SCREEN: JOURNEY ===================== */
+#screen-journey { background: var(--cream); }
+
+.journey-header { padding: 6px 20px 0; }
+.journey-header .eyebrow { margin-bottom: 6px; }
+.journey-header .page-title { font-size: 26px; margin-bottom: 4px; }
+.journey-header .page-sub { margin-bottom: 18px; }
+
+.goal-card-sage {
+  margin: 0 14px 12px;
+  background: var(--sage);
+  border-radius: 22px;
+  padding: 20px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.goal-card-sage:active { transform: scale(0.98); }
+.goal-card-sage .eyebrow { color: rgba(255,255,255,0.45); margin-bottom: 10px; }
+.goal-card-sage .goal-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  font-weight: 500;
+  color: white;
+  line-height: 1.2;
+  margin-bottom: 5px;
+}
+.goal-card-sage .goal-meta { font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 14px; }
+.goal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.goal-tag-white {
+  background: rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.85);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+.goal-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: white;
+  color: var(--sage);
+  border: none;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+}
+
+.goal-card-white {
+  margin: 0 14px 10px;
+  padding: 18px;
+  cursor: pointer;
+}
+.goal-card-white .eyebrow { margin-bottom: 8px; }
+.goal-card-white .goal-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+.goal-card-white .goal-meta { font-size: 11px; color: var(--text-tertiary); margin-bottom: 14px; }
+.prog-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.prog-row-label { font-size: 11px; color: var(--text-secondary); }
+.prog-row-val { font-size: 11px; font-weight: 500; color: var(--sage); }
+.prog-bar { height: 4px; background: var(--border); border-radius: 999px; margin-bottom: 12px; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--sage); border-radius: 999px; }
+.today-task-row { display: flex; justify-content: space-between; align-items: center; }
+.today-task-name { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.today-task-arrow { font-size: 12px; color: var(--sage); font-weight: 600; }
+
+.journey-ai-strip {
+  margin: 0 14px 12px;
+  padding: 13px 16px;
+  background: var(--pink-soft);
+  border-radius: 14px;
+  border: 1px solid var(--pink-border);
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.journey-ai-strip .ai-dot { background: var(--sage); }
+.journey-ai-strip-text { font-size: 11px; color: #7A6860; line-height: 1.6; }
+
+.add-goal-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 14px 16px;
+  padding: 15px;
+  background: transparent;
+  border: 1.5px dashed var(--border);
+  border-radius: 16px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.add-goal-btn:hover { border-color: var(--sage-mid); color: var(--sage); }
+
+/* ===================== SCREEN: GROWTH ===================== */
+#screen-growth { background: var(--cream); }
+
+.growth-header { padding: 6px 20px 0; }
+.growth-header .eyebrow { margin-bottom: 6px; }
+.growth-header .page-title { font-size: 26px; margin-bottom: 4px; }
+.growth-header .page-sub { margin-bottom: 18px; }
+
+.week-chart {
+  display: flex;
+  gap: 6px;
+  margin: 0 14px 14px;
+  align-items: flex-end;
+  height: 80px;
+}
+.day-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+.day-bar { width: 100%; border-radius: 6px; background: var(--sage-light); transition: height 0.6s cubic-bezier(0.4,0,0.2,1); }
+.day-bar.done { background: var(--sage); }
+.day-bar.today { background: var(--sage); opacity: 0.65; }
+.day-label { font-size: 9px; color: var(--text-tertiary); }
+.day-label.today-label { color: var(--sage); font-weight: 600; }
+
+.growth-stats { display: flex; gap: 8px; margin: 0 14px 12px; }
+.growth-stat-box {
+  flex: 1;
+  background: var(--white);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  padding: 14px 10px;
+  text-align: center;
+}
+.growth-stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  color: var(--text-primary);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.growth-stat-label { font-size: 10px; color: var(--text-tertiary); margin-bottom: 4px; }
+.growth-stat-trend { font-size: 10px; color: var(--sage); font-weight: 500; }
+
+.recover-card {
+  margin: 0 14px 12px;
+  background: var(--sage);
+  border-radius: 20px;
+  padding: 18px 20px;
+}
+.recover-card .eyebrow { color: rgba(255,255,255,0.4); margin-bottom: 12px; }
+.recover-row { display: flex; justify-content: space-between; align-items: flex-end; }
+.recover-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 40px;
+  font-weight: 400;
+  color: white;
+  line-height: 1;
+}
+.recover-unit { font-size: 18px; opacity: 0.6; }
+.recover-change { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 5px; }
+.recover-arrow { color: rgba(255,255,255,0.85); }
+.recover-side { text-align: right; }
+.recover-side-label { font-size: 11px; color: rgba(255,255,255,0.45); margin-bottom: 4px; }
+.recover-side-val { font-size: 12px; color: rgba(255,255,255,0.8); }
+
+.insight-card { margin: 0 14px 16px; padding: 18px; }
+.insight-card .eyebrow { margin-bottom: 12px; }
+.insight-body { font-size: 13px; color: var(--text-secondary); line-height: 1.8; }
+
+/* ===================== SCREEN: CHAT ===================== */
+#screen-chat { background: var(--cream); }
+
+.chat-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px 12px;
+  flex-shrink: 0;
+}
+.chat-nav-close {
+  width: 32px; height: 32px;
+  background: var(--border);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  border: none;
+  transition: background 0.15s;
+}
+.chat-nav-close:active { background: #D8D5CF; }
+.chat-nav-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.chat-nav-more { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+.chat-agent-bar {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.agent-avatar {
+  width: 36px; height: 36px;
+  background: var(--sage);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.agent-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.agent-status {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--sage);
+}
+.status-dot-green { width: 5px; height: 5px; background: var(--sage); border-radius: 50%; }
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.chat-messages::-webkit-scrollbar { display: none; }
+
+.msg-row-ai { display: flex; gap: 8px; align-items: flex-end; }
+.msg-avatar-sm {
+  width: 26px; height: 26px;
+  background: var(--sage-light);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+.bubble-ai {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 4px;
+  padding: 13px 15px;
+  max-width: 260px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.bubble-ai-text { font-size: 13px; color: var(--text-primary); line-height: 1.65; }
+.bubble-time { font-size: 9px; color: var(--text-tertiary); margin-top: 4px; }
+
+.msg-row-user { display: flex; justify-content: flex-end; }
+.bubble-user {
+  background: var(--sage);
+  border-radius: 18px 18px 4px 18px;
+  padding: 13px 15px;
+  max-width: 240px;
+}
+.bubble-user-text { font-size: 13px; color: white; line-height: 1.65; }
+.bubble-user-time { font-size: 9px; color: rgba(255,255,255,0.45); margin-top: 4px; text-align: right; }
+
+.typing-bubble {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 18px 18px 18px 4px;
+  padding: 14px 18px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.typing-dot {
+  width: 6px; height: 6px;
+  background: var(--text-tertiary);
+  border-radius: 50%;
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing {
+  0%, 80%, 100% { transform: scale(0.8); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.goal-preview-card {
+  background: var(--sage);
+  border-radius: 14px;
+  padding: 14px 15px;
+  margin-top: 8px;
+  max-width: 240px;
+}
+.goal-preview-label { font-size: 9px; color: rgba(255,255,255,0.45); letter-spacing: 0.8px; margin-bottom: 6px; text-transform: uppercase; font-weight: 600; }
+.goal-preview-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px;
+  color: white;
+  margin-bottom: 10px;
+}
+.goal-preview-task {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; color: rgba(255,255,255,0.75);
+  margin-bottom: 5px;
+}
+.goal-preview-task-dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.4); flex-shrink: 0; }
+.goal-confirm-btn {
+  background: white;
+  color: var(--sage);
+  border: none;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  margin-top: 12px;
+  width: 100%;
+  transition: transform 0.15s;
+}
+.goal-confirm-btn:active { transform: scale(0.97); }
+
+.pink-bubble {
+  background: var(--pink-soft);
+  border: 1px solid var(--pink-border);
+  border-radius: 18px 18px 18px 4px;
+  padding: 13px 15px;
+  max-width: 260px;
+}
+.pink-bubble-text { font-size: 13px; color: #7A6860; line-height: 1.65; }
+
+.quick-suggestions {
+  padding: 8px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.sug-label { font-size: 10px; font-weight: 600; color: var(--text-tertiary); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+.sug-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.sug-chip:active { background: var(--sage-light); border-color: rgba(74,124,101,0.3); }
+.sug-chip-icon { font-size: 14px; }
+
+.chat-input-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 10px 14px max(env(safe-area-inset-bottom), 24px);
+  border-top: 1px solid var(--border);
+  background: var(--cream);
+  flex-shrink: 0;
+}
+.chat-input {
+  flex: 1;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  resize: none;
+  line-height: 1.4;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+.chat-input:focus { border-color: var(--sage-mid); color: var(--text-primary); }
+.chat-send-btn {
+  width: 40px; height: 40px;
+  background: var(--sage);
+  border-radius: 50%;
+  border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(74,124,101,0.35);
+  transition: transform 0.15s;
+}
+.chat-send-btn:active { transform: scale(0.92); }
+
+/* ===================== SVG ICONS ===================== */
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sm { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-lg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* PAGE TRANSITION OVERLAY */
+#transition-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--cream);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  z-index: 100;
+  border-radius: 48px;
+}
+#transition-overlay.flash { opacity: 0.4; }
+</style>
+</head>
+<body>
+
+<div class="device">
+<div id="transition-overlay"></div>
+
+<!-- ============ SCREEN: TODAY ============ -->
+<div class="screen active" id="screen-today">
+  <div class="status-bar light">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+      <svg class="icon-sm" viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><path d="M22 11v2"/></svg>
+    </div>
+  </div>
+
+  <div class="scroll-area">
+    <div class="today-greeting">
+      <div class="eyebrow">GOOD EVENING</div>
+      <div class="page-title">先开始<br>一点就好。</div>
+      <div class="page-sub" style="margin-top:6px">不需要做完，开始才是最重要的</div>
+    </div>
+
+    <div style="height:20px"></div>
+
+    <div class="hero-card" id="btn-start-focus">
+      <div class="eyebrow">TODAY'S TASK</div>
+      <div style="height:10px"></div>
+      <div class="task-name">英语阅读</div>
+      <div class="task-meta">预计 20 分钟 · 今日推荐</div>
+      <button class="hero-start-btn">
+        <svg class="icon-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="currentColor" stroke="none"/></svg>
+        开始行动
+      </button>
+    </div>
+
+    <div class="section-head">
+      <span class="section-head-title">Today's Focus</span>
+      <span class="section-head-link">See all</span>
+    </div>
+
+    <div class="focus-row">
+      <div class="focus-item">
+        <div class="focus-item-icon">📖</div>
+        <div class="focus-item-name">英语</div>
+        <div class="focus-item-meta">20 min</div>
+      </div>
+      <div class="focus-item">
+        <div class="focus-item-icon">✏️</div>
+        <div class="focus-item-name">政治</div>
+        <div class="focus-item-meta">30 min</div>
+      </div>
+      <div class="focus-item">
+        <div class="focus-item-icon">🧘</div>
+        <div class="focus-item-name">拉伸</div>
+        <div class="focus-item-meta">10 min</div>
+      </div>
+    </div>
+
+    <div class="card ai-card">
+      <div class="ai-dot"></div>
+      <div class="ai-card-text">你最近晚上进入状态更快，要不要先试试 15 分钟？</div>
+    </div>
+
+    <div class="growth-card">
+      <div class="eyebrow">NORI 观察到</div>
+      <div class="growth-card-text" style="margin-top:7px">昨天中断后你还是回来了，这比以前更稳定了。</div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab-item active" onclick="navigate('today')">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </div>
+    <div class="tab-item" onclick="navigate('focus')">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Focus</span>
+    </div>
+    <div class="tab-fab-wrap">
+      <div class="tab-fab" id="btn-open-chat" onclick="navigate('chat')">
+        <svg style="width:22px;height:22px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+    </div>
+    <div class="tab-item" onclick="navigate('growth')">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Growth</span>
+    </div>
+    <div class="tab-item" onclick="navigate('journey')">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      <span>Journey</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: FOCUS ============ -->
+<div class="screen" id="screen-focus">
+  <div class="status-bar dark">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg class="icon-sm" style="stroke:rgba(255,255,255,0.3)" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="rgba(255,255,255,0.3)" stroke="none"/></svg>
+    </div>
+  </div>
+
+  <div class="focus-main">
+    <div class="focus-eyebrow">IN FOCUS</div>
+    <div class="focus-task-label">英语阅读</div>
+    <div class="focus-timer" id="focus-timer-display">20:00</div>
+    <div class="focus-ai-text">已经进入状态了。<br>保持就好。</div>
+    <div class="focus-lock">
+      <div class="focus-lock-dot"></div>
+      专注保护中
+    </div>
+  </div>
+
+  <div class="focus-actions">
+    <button class="focus-btn-pause" id="btn-pause-focus">暂停</button>
+    <button class="focus-btn-exit" onclick="navigate('interrupt')">退出</button>
+  </div>
+
+  <div class="tabbar dark-bar">
+    <div class="tab-item dark-tab" onclick="navigate('today')">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </div>
+    <div class="tab-item dark-tab active" onclick="navigate('focus')">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Focus</span>
+    </div>
+    <div class="tab-fab-wrap">
+      <div class="tab-fab" style="opacity:0.3">
+        <svg style="width:22px;height:22px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+    </div>
+    <div class="tab-item dark-tab" onclick="navigate('growth')">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Growth</span>
+    </div>
+    <div class="tab-item dark-tab" onclick="navigate('journey')">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      <span>Journey</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: INTERRUPT ============ -->
+<div class="screen" id="screen-interrupt">
+  <div class="status-bar dark">
+    <span>9:41</span><span></span>
+  </div>
+  <div class="interrupt-bg">
+    <div class="interrupt-ghost-timer">18:24</div>
+  </div>
+  <div class="interrupt-sheet">
+    <div class="drag-bar"></div>
+    <h2>已经进入<br>状态了。</h2>
+    <p>现在离开的话，重新开始<br>可能会更难。</p>
+    <button class="btn-sage" onclick="navigate('focus')">再坚持一会 ↺</button>
+    <button class="btn-outline" onclick="navigate('focus')">暂停 5 分钟</button>
+    <button class="btn-ghost" onclick="navigate('debrief')">结束本次</button>
+  </div>
+</div>
+
+<!-- ============ SCREEN: DEBRIEF ============ -->
+<div class="screen" id="screen-debrief">
+  <div class="status-bar light">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
+    </div>
+  </div>
+  <div class="scroll-area">
+    <div class="debrief-header">
+      <div class="eyebrow">TODAY'S RECAP</div>
+      <div class="page-title" style="font-size:24px;margin-top:6px">今天，<br>你行动了。</div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-num">38</div><div class="stat-label">分钟专注</div></div>
+      <div class="stat-box"><div class="stat-num">2</div><div class="stat-label">次中断</div></div>
+      <div class="stat-box"><div class="stat-num">1</div><div class="stat-label">次回来</div></div>
+    </div>
+    <div class="card debrief-ai-card">
+      <div class="eyebrow">NORI 观察到</div>
+      <div class="debrief-ai-body">中断了两次，但第二次你选择了回来。<br><br>这正是你正在变好的地方。</div>
+    </div>
+    <div class="debrief-suggest">
+      <div class="eyebrow">下一步</div>
+      <div class="debrief-suggest-text" style="margin-top:8px">今晚如果还有时间，再试 15 分钟也好。</div>
+    </div>
+    <div class="debrief-actions">
+      <button class="btn-sage" onclick="navigate('focus')">再开始一次</button>
+      <button class="btn-outline" onclick="navigate('today')">结束今日</button>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tab-item" onclick="navigate('today')">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span>
+    </div>
+    <div class="tab-item active">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Focus</span>
+    </div>
+    <div class="tab-fab-wrap"><div class="tab-fab" onclick="navigate('chat')"><svg style="width:22px;height:22px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div></div>
+    <div class="tab-item" onclick="navigate('growth')">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Growth</span>
+    </div>
+    <div class="tab-item" onclick="navigate('journey')">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span>Journey</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: JOURNEY ============ -->
+<div class="screen" id="screen-journey">
+  <div class="status-bar light"><span>9:41</span><div class="status-icons"><svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></div></div>
+  <div class="scroll-area">
+    <div class="journey-header">
+      <div class="eyebrow">MY GOALS</div>
+      <div class="page-title" style="margin-top:6px">长期目标</div>
+      <div class="page-sub" style="margin-top:5px">大目标拆解成今日小行动</div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="goal-card-sage">
+      <div class="eyebrow">ACTIVE · 考研</div>
+      <div style="height:10px"></div>
+      <div class="goal-name">2025 考研<br>全力冲刺</div>
+      <div class="goal-meta">距离考试还有 142 天</div>
+      <div class="goal-tags">
+        <span class="goal-tag-white">英语</span>
+        <span class="goal-tag-white">政治</span>
+        <span class="goal-tag-white">专业课</span>
+      </div>
+      <button class="goal-action-btn">
+        <svg class="icon-sm" style="stroke:var(--sage)" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="var(--sage)" stroke="none"/></svg>
+        今日任务
+      </button>
+    </div>
+    <div class="card goal-card-white">
+      <div class="eyebrow">GOAL · 健康</div>
+      <div class="goal-name" style="margin-top:8px">每日拉伸<br>建立习惯</div>
+      <div class="goal-meta">已坚持 12 天</div>
+      <div class="prog-row"><span class="prog-row-label">本周完成</span><span class="prog-row-val">5/7 天</span></div>
+      <div class="prog-bar"><div class="prog-fill" style="width:71%"></div></div>
+      <div class="today-task-row">
+        <span class="today-task-name">拉伸放松 · 10 分钟</span>
+        <span class="today-task-arrow">→</span>
+      </div>
+    </div>
+    <div class="journey-ai-strip">
+      <div class="ai-dot"></div>
+      <div class="journey-ai-strip-text">今天先开始 20 分钟英语也好，不需要一下做完所有的事。</div>
+    </div>
+    <button class="add-goal-btn" onclick="navigate('chat')">
+      <svg class="icon-sm" style="stroke:var(--text-tertiary)" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      新建目标
+    </button>
+  </div>
+  <div class="tabbar">
+    <div class="tab-item" onclick="navigate('today')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></div>
+    <div class="tab-item" onclick="navigate('focus')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Focus</span></div>
+    <div class="tab-fab-wrap"><div class="tab-fab" onclick="navigate('chat')"><svg style="width:22px;height:22px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div></div>
+    <div class="tab-item" onclick="navigate('growth')"><svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Growth</span></div>
+    <div class="tab-item active"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span>Journey</span></div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: GROWTH ============ -->
+<div class="screen" id="screen-growth">
+  <div class="status-bar light"><span>9:41</span><div class="status-icons"><svg class="icon-sm" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></div></div>
+  <div class="scroll-area">
+    <div class="growth-header">
+      <div class="eyebrow">THIS WEEK</div>
+      <div class="page-title" style="margin-top:6px">你正在<br>变好。</div>
+      <div class="page-sub" style="margin-top:5px">中断后重新回来的次数增加了</div>
+    </div>
+    <div style="height:18px"></div>
+    <div class="week-chart" id="week-chart">
+      <div class="day-col"><div class="day-bar done" style="height:50px"></div><div class="day-label">一</div></div>
+      <div class="day-col"><div class="day-bar done" style="height:38px"></div><div class="day-label">二</div></div>
+      <div class="day-col"><div class="day-bar done" style="height:60px"></div><div class="day-label">三</div></div>
+      <div class="day-col"><div class="day-bar" style="height:20px"></div><div class="day-label">四</div></div>
+      <div class="day-col"><div class="day-bar done" style="height:52px"></div><div class="day-label">五</div></div>
+      <div class="day-col"><div class="day-bar done" style="height:66px"></div><div class="day-label">六</div></div>
+      <div class="day-col"><div class="day-bar today" style="height:40px"></div><div class="day-label today-label">今</div></div>
+    </div>
+    <div class="growth-stats">
+      <div class="growth-stat-box">
+        <div class="growth-stat-num">12</div>
+        <div class="growth-stat-label">连续天数</div>
+        <div class="growth-stat-trend">↑ 最长记录</div>
+      </div>
+      <div class="growth-stat-box">
+        <div class="growth-stat-num">68%</div>
+        <div class="growth-stat-label">中断恢复率</div>
+        <div class="growth-stat-trend">↑ 较上周</div>
+      </div>
+    </div>
+    <div class="recover-card">
+      <div class="eyebrow">RECOVERY RATE</div>
+      <div class="recover-row" style="margin-top:12px">
+        <div>
+          <div class="recover-num">68<span class="recover-unit">%</span></div>
+          <div class="recover-change">上周 52% <span class="recover-arrow">↑</span> 提升中</div>
+        </div>
+        <div class="recover-side">
+          <div class="recover-side-label">这周你中断后</div>
+          <div class="recover-side-val">重新回来更多次</div>
+        </div>
+      </div>
+    </div>
+    <div class="card insight-card">
+      <div class="eyebrow">NORI 长期观察</div>
+      <div class="insight-body">你通常在 21:00–22:00 状态最好。这周中断后重新回来的次数增加了，这正是你需要的能力。</div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tab-item" onclick="navigate('today')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></div>
+    <div class="tab-item" onclick="navigate('focus')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Focus</span></div>
+    <div class="tab-fab-wrap"><div class="tab-fab" onclick="navigate('chat')"><svg style="width:22px;height:22px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div></div>
+    <div class="tab-item active"><svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Growth</span></div>
+    <div class="tab-item" onclick="navigate('journey')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span>Journey</span></div>
+  </div>
+</div>
+
+<!-- ============ SCREEN: CHAT ============ -->
+<div class="screen from-bottom" id="screen-chat">
+  <div class="chat-nav">
+    <button class="chat-nav-close" onclick="navigate('today')">
+      <svg style="width:16px;height:16px;stroke:var(--text-secondary);fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <span class="chat-nav-title">Nori</span>
+    <div class="chat-nav-more">
+      <svg style="width:18px;height:18px;stroke:var(--text-tertiary);fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+    </div>
+  </div>
+  <div class="chat-agent-bar">
+    <div class="agent-avatar">
+      <svg style="width:18px;height:18px;stroke:white;fill:none;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    </div>
+    <div>
+      <div class="agent-name">Nori</div>
+      <div class="agent-status"><div class="status-dot-green"></div>随时陪你</div>
+    </div>
+  </div>
+
+  <div class="chat-messages" id="chat-messages">
+    <div class="msg-row-ai">
+      <div class="msg-avatar-sm">
+        <svg style="width:13px;height:13px;stroke:var(--sage);fill:none;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <div>
+        <div class="bubble-ai">
+          <div class="bubble-ai-text">嗨，今天想做什么？告诉我你的目标，我来帮你拆解成今天可以开始的小行动。</div>
+          <div class="bubble-time">刚刚</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="quick-suggestions" id="chat-suggestions">
+    <div class="sug-label">快速开始</div>
+    <button class="sug-chip" onclick="handleSuggestion('goal')">
+      <span class="sug-chip-icon">🎯</span>我有一个长期目标想拆解
+    </button>
+    <button class="sug-chip" onclick="handleSuggestion('today')">
+      <span class="sug-chip-icon">▶️</span>帮我安排今天的任务
+    </button>
+    <button class="sug-chip" onclick="handleSuggestion('stuck')">
+      <span class="sug-chip-icon">💭</span>我感觉很难开始……
+    </button>
+    <button class="sug-chip" onclick="handleSuggestion('failed')">
+      <span class="sug-chip-icon">🔄</span>我昨天没完成，怎么办
+    </button>
+  </div>
+
+  <div class="chat-input-bar">
+    <textarea class="chat-input" id="chat-input" rows="1" placeholder="跟 Nori 说点什么…"></textarea>
+    <button class="chat-send-btn" onclick="sendChatMessage()">
+      <svg style="width:18px;height:18px;stroke:white;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const screens = {
+  today: document.getElementById('screen-today'),
+  focus: document.getElementById('screen-focus'),
+  interrupt: document.getElementById('screen-interrupt'),
+  debrief: document.getElementById('screen-debrief'),
+  journey: document.getElementById('screen-journey'),
+  growth: document.getElementById('screen-growth'),
+  chat: document.getElementById('screen-chat'),
+};
+
+let currentScreen = 'today';
+let timerInterval = null;
+let timeLeft = 20 * 60;
+let isPaused = false;
+
+function navigate(target) {
+  if (target === currentScreen) return;
+  const prev = screens[currentScreen];
+  const next = screens[target];
+  const isFromBottom = target === 'chat' || currentScreen === 'chat';
+
+  prev.classList.remove('active');
+  if (isFromBottom) {
+    if (target === 'chat') {
+      prev.classList.add('fade-only');
+      setTimeout(() => { prev.classList.remove('fade-only'); }, 400);
+    }
+  } else {
+    prev.classList.add('slide-left');
+    setTimeout(() => { prev.classList.remove('slide-left'); }, 400);
+  }
+
+  next.classList.add('active');
+  currentScreen = target;
+
+  if (target === 'focus') startTimer();
+  else stopTimer();
+}
+
+function startTimer() {
+  if (timerInterval) return;
+  isPaused = false;
+  timerInterval = setInterval(() => {
+    if (!isPaused && timeLeft > 0) {
+      timeLeft--;
+      updateTimerDisplay();
+    } else if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      navigate('debrief');
+    }
+  }, 1000);
+  updateTimerDisplay();
+  document.getElementById('btn-pause-focus').onclick = togglePause;
+}
+
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+  document.getElementById('btn-pause-focus').textContent = isPaused ? '继续' : '暂停';
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+  const s = (timeLeft % 60).toString().padStart(2, '0');
+  document.getElementById('focus-timer-display').textContent = m + ':' + s;
+}
+
+document.getElementById('btn-start-focus').onclick = () => navigate('focus');
+
+const chatFlow = {
+  goal: [
+    { from: 'user', text: '我有一个长期目标想拆解' },
+    { from: 'ai', text: '好，告诉我是什么目标？比如考研、健身、学一门技能……' },
+    { from: 'user', text: '我想备考考研，英语是弱项' },
+    { from: 'ai', text: '好，我帮你把「考研英语」拆解成今天可以开始的小任务 👇', hasCard: true },
+    { from: 'ai', text: '先从单词开始，20 分钟就好。要不要现在就开始？' },
+  ],
+  today: [
+    { from: 'user', text: '帮我安排今天的任务' },
+    { from: 'ai', text: '好的。根据你的目标和今天的状态，我建议先从最轻松的一个开始。' },
+    { from: 'ai', text: '英语单词 20 分钟是一个很好的起点，完成后你会感觉良好，更容易继续。要开始吗？' },
+  ],
+  stuck: [
+    { from: 'user', text: '我感觉很难开始……' },
+    { from: 'ai', text: '完全理解。「很难开始」是最正常的状态，不是你的问题。', isPink: true },
+    { from: 'ai', text: '我们不用想太多，就先做 5 分钟。真的，5 分钟随便做什么都行。要试试吗？' },
+  ],
+  failed: [
+    { from: 'user', text: '我昨天没完成，感觉很差' },
+    { from: 'ai', text: '我听到你了。昨天没做到，不代表你差，只是昨天比较难而已。', isPink: true },
+    { from: 'ai', text: '你这周已经有 4 天开始行动了。今天重新开始，就是最好的回应。' },
+  ],
+};
+
+let chatFlowIndex = 0;
+let activeChatFlow = null;
+
+function handleSuggestion(type) {
+  document.getElementById('chat-suggestions').style.display = 'none';
+  activeChatFlow = chatFlow[type];
+  chatFlowIndex = 0;
+  playNextMessage();
+}
+
+function playNextMessage() {
+  if (!activeChatFlow || chatFlowIndex >= activeChatFlow.length) return;
+  const msg = activeChatFlow[chatFlowIndex];
+  chatFlowIndex++;
+
+  if (msg.from === 'user') {
+    appendUserMessage(msg.text);
+    setTimeout(playNextMessage, 600);
+  } else {
+    showTyping();
+    setTimeout(() => {
+      removeTyping();
+      if (msg.hasCard) appendAIMessageWithCard(msg.text);
+      else if (msg.isPink) appendAIPinkMessage(msg.text);
+      else appendAIMessage(msg.text);
+      if (chatFlowIndex < activeChatFlow.length) setTimeout(playNextMessage, 900);
+    }, 1200);
+  }
+}
+
+function sendChatMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  document.getElementById('chat-suggestions').style.display = 'none';
+  appendUserMessage(text);
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    appendAIMessage('明白了。先从今天最容易开始的一件小事入手，其他的之后再说。你觉得 15 分钟怎么样？');
+  }, 1400);
+}
+
+function appendUserMessage(text) {
+  const msgs = document.getElementById('chat-messages');
+  const el = document.createElement('div');
+  el.className = 'msg-row-user';
+  el.innerHTML = `<div class="bubble-user"><div class="bubble-user-text">${text}</div><div class="bubble-user-time">刚刚</div></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendAIMessage(text) {
+  const msgs = document.getElementById('chat-messages');
+  const el = document.createElement('div');
+  el.className = 'msg-row-ai';
+  el.innerHTML = `<div class="msg-avatar-sm"><svg style="width:13px;height:13px;stroke:var(--sage);fill:none;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div><div class="bubble-ai"><div class="bubble-ai-text">${text}</div><div class="bubble-time">刚刚</div></div></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendAIPinkMessage(text) {
+  const msgs = document.getElementById('chat-messages');
+  const el = document.createElement('div');
+  el.className = 'msg-row-ai';
+  el.innerHTML = `<div class="msg-avatar-sm"><svg style="width:13px;height:13px;stroke:var(--sage);fill:none;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div><div class="pink-bubble"><div class="pink-bubble-text">${text}</div></div></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendAIMessageWithCard(text) {
+  const msgs = document.getElementById('chat-messages');
+  const el = document.createElement('div');
+  el.className = 'msg-row-ai';
+  el.innerHTML = `<div class="msg-avatar-sm"><svg style="width:13px;height:13px;stroke:var(--sage);fill:none;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div><div class="bubble-ai"><div class="bubble-ai-text">${text}</div><div class="bubble-time">刚刚</div></div><div class="goal-preview-card" style="margin-top:8px"><div class="goal-preview-label">AI 拆解方案</div><div class="goal-preview-name">考研英语 · 今日计划</div><div class="goal-preview-tasks"><div class="goal-preview-task"><div class="goal-preview-task-dot"></div>单词背诵 · 20 分钟</div><div class="goal-preview-task"><div class="goal-preview-task-dot"></div>阅读精读 · 15 分钟</div><div class="goal-preview-task" style="opacity:0.55"><div class="goal-preview-task-dot"></div>长难句分析 · 可选</div></div><button class="goal-confirm-btn" onclick="navigate('today')">加入今日任务 →</button></div></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const el = document.createElement('div');
+  el.className = 'msg-row-ai';
+  el.id = 'typing-indicator';
+  el.innerHTML = `<div class="msg-avatar-sm"><svg style="width:13px;height:13px;stroke:var(--sage);fill:none;stroke-width:1.8;stroke-linecap:round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(el);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+const chatInput = document.getElementById('chat-input');
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+});
+chatInput.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 80) + 'px';
+});
+</script>
+</body>
+</html>
